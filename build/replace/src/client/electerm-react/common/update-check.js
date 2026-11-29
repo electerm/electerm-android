@@ -9,7 +9,8 @@
  */
 
 import fetch from './fetch-from-server'
-import { mirrorUrl } from './download-mirror.js'
+import updateMirrors from './update-mirrors.json'
+import { fastestApkMirror, mirrorUrl } from './download-mirror.js'
 import {
   baseUpdateCheckUrls, packInfo
 } from './constants'
@@ -87,9 +88,25 @@ export async function getLatestReleaseInfo () {
     return undefined
   }
   const asset = (res.release.assets || []).find(r => installSrc && r.name.includes(installSrc))
+  const browserDownloadUrl = asset?.browser_download_url || ''
+  const fastestMirror = window.et.downloadUpgradeFromBrowser && await fastestApkMirror(
+    browserDownloadUrl, Object.keys(updateMirrors), url => fetch({
+      action: 'fetch',
+      options: {
+        url,
+        headers: { Range: 'bytes=0-4095' },
+        responseType: 'text',
+        responseEncoding: 'latin1',
+        maxContentLength: 4096,
+        timeout: 5000
+      },
+      proxy: window.store.getProxySetting()
+    }, { silent: true })
+  )
   return {
+    fastestMirror,
     body: res.release.body,
     date: dayjs(res.release.published_at).format('YYYY-MM-DD'),
-    browserDownloadUrl: asset ? asset.browser_download_url : ''
+    browserDownloadUrl
   }
 }

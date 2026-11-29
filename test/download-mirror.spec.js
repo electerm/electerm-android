@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { isAndroidAsset, mirrorUrl } from '../build/replace/src/client/electerm-react/common/download-mirror.js'
+import { fastestApkMirror, isAndroidAsset, mirrorUrl } from '../build/replace/src/client/electerm-react/common/download-mirror.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -74,4 +74,22 @@ test('overlay keeps the upstream export surface', () => {
   const overlay = readFileSync(path.join(root, 'build/replace/src/client/electerm-react/common/update-check.js'), 'utf8')
   const upstream = readFileSync(path.join(root, 'node_modules/@electerm/electerm-react/client/common/update-check.js'), 'utf8')
   assert.deepEqual(names(overlay), names(upstream))
+})
+
+test('auto uses the first mirror to return APK bytes', async () => {
+  const probes = new Map()
+  const result = fastestApkMirror(androidUrl, Object.keys(expected), url =>
+    new Promise((resolve, reject) => probes.set(url, { resolve, reject }))
+  )
+  assert.deepEqual([...probes.keys()], Object.values(expected))
+  probes.get(expected.github).resolve('<html>Unavailable</html>')
+  probes.get(expected.atomgit).reject(new Error('offline'))
+  probes.get(expected.r2).resolve('PK\x03\x04')
+  probes.get(expected.sourceforge).resolve('PK\x03\x04')
+  assert.equal(await result, 'r2')
+})
+
+test('auto falls back to the original download when all probes fail', async () => {
+  const result = await fastestApkMirror(androidUrl, Object.keys(expected), async () => '')
+  assert.equal(result, 'github')
 })

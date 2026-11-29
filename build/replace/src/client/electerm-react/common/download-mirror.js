@@ -56,3 +56,27 @@ export function mirrorUrl (browserDownloadUrl, mirror) {
       return url
   }
 }
+
+export async function fastestApkMirror (assetUrl, mirrors, probe) {
+  const fallback = 'github'
+  if (!assetUrl) return fallback
+  let timer
+  try {
+    const candidates = mirrors.map(async mirror => {
+      const url = mirrorUrl(assetUrl, mirror)
+      if (url) {
+        const sample = await probe(url)
+        if (typeof sample === 'string' && sample.startsWith('PK\x03\x04')) return mirror
+      }
+      throw new Error('No APK sample')
+    })
+    return await Promise.race([
+      Promise.any(candidates),
+      new Promise(resolve => { timer = setTimeout(() => resolve(fallback), 5000) })
+    ])
+  } catch {
+    return fallback
+  } finally {
+    clearTimeout(timer)
+  }
+}
