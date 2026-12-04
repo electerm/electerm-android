@@ -32,6 +32,7 @@ export function httpRoutes (app, auth) {
       resolve(cwd, 'src/client/statics')
     ))
   } else {
+    app.get(/^\/css\/_temp_[^/]*\.css$/, (req, res) => res.type('css').send(''))
     app.use(express.static(
       resolve(cwd, 'dist/assets')
     ))

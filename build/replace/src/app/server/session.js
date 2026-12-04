@@ -39,10 +39,11 @@ function getType (initOptions) {
   return tail
 }
 
-export const terminal = async function (initOptions, ws) {
+export const terminal = async function (initOptions, ws, sshPageOwner) {
   const type = getType(initOptions)
+  if (initOptions.shareFrom !== undefined && type !== 'ssh') throw new Error('Source SSH connection unavailable')
   const { terminal } = sessionModules[type]
-  return terminal(initOptions, ws)
+  return terminal(initOptions, ws, sshPageOwner)
 }
 
 export const testConnection = async (initOptions, ws) => {
