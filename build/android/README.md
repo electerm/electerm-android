@@ -2,6 +2,8 @@
 
 This folder turns the electerm-web codebase into a native Android app.
 
+[Electerm documentation](https://docs.electerm.org)
+
 ## How it works
 
 ```
