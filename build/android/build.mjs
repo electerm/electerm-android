@@ -59,7 +59,7 @@ const NODE_PKG = {
   homepage: ROOT_PKG.homepage,
   languageRepo: ROOT_PKG.languageRepo,
   privacyNoticeLink: ROOT_PKG.privacyNoticeLink,
-  knownIssuesLink: ROOT_PKG.knownIssuesLink,
+  docsLink: ROOT_PKG.docsLink,
   sponsorLink: ROOT_PKG.sponsorLink,
   author: ROOT_PKG.author,
   bugs: ROOT_PKG.bugs,
