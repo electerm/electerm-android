@@ -2,7 +2,6 @@ import { createBrowserAuth } from '../lib/browser-auth.js'
 import express from 'express'
 import { wsRoutes } from '../routes/ws.js'
 import { httpRoutes } from '../routes/http.js'
-import { applyExtensions } from '../lib/extensions.js'
 import morgan from 'morgan'
 import {
   basePath,
@@ -65,6 +64,5 @@ export async function createApp () {
       log.error('widget css broadcast fails', e)
     }
   })
-  await applyExtensions(app, auth.requireSession)
   return app
 }
