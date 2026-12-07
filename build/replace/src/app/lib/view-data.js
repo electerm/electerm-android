@@ -60,7 +60,7 @@ export function buildViewData (opts = {}) {
     isDev: !!opts.isDev,
     isMac: !!opts.isMac,
     isWin: !!opts.isWin,
-    packInfo,
+    packInfo: { docsLink: packInfoEnv.docsLink, ...packInfo },
     version: opts.version || packInfo.version,
     siteName: opts.siteName || packInfo.name,
     defaultAIPreset,

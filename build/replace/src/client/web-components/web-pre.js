@@ -207,7 +207,6 @@ const _packInfoDefaults = {
   },
   releases: 'https://github.com/electerm/electerm/releases',
   sponsorLink: 'https://electerm.org/sponsor-electerm/',
-  knownIssuesLink: 'https://github.com/electerm/electerm/wiki/Known-issues',
   langugeRepo: 'https://github.com/electerm/electerm-languages'
 }
 if (window.et.packInfo) {
