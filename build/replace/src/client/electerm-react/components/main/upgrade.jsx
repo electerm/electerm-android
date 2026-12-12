@@ -99,9 +99,7 @@ export default class Upgrade extends PureComponent {
       const { releaseInfo } = this.props.upgradeInfo
       const mirror = this.state.mirror === 'auto' ? releaseInfo?.fastestMirror || 'github' : this.state.mirror
       const downloadUrl = getDownloadUrl(releaseInfo?.browserDownloadUrl, mirror)
-      if (downloadUrl) {
-        window.openLink(downloadUrl)
-      }
+      window.openLink(downloadUrl || new URL('/?platform=android#downloads', homepage).href)
       return
     }
     this.changeProps({
