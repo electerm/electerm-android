@@ -443,6 +443,16 @@ async function bundleBackend (shimPath) {
     // keep node built-ins external; everything else is bundled
     logLevel: 'info'
   })
+
+  // Protocol detection needs a synchronous first read. These createRequire()
+  // calls resolve at runtime, outside the ESM graph, including on direct builds.
+  await esbuild.build({
+    entryPoints: { 'zmodem2/index': 'zmodem2', 'trzsz2/index': 'trzsz2' },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    outdir: path.resolve(NODEJS_DIR, 'node_modules')
+  })
 }
 
 function copyEnv () {

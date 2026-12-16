@@ -1,10 +1,7 @@
 // load-widget.js (Android override)
 //
-// Upstream resolves built-ins by scanning this folder (fs.readdirSync) and
-// importing every widget-*.js it finds. The Android build ships src/ as a
-// bundle, so the widget modules have to be reachable from a static import graph:
-// this file keeps a fixed registry of namespace imports, and that registry — not
-// the folder contents — is the list of built-ins.
+// Use literal dynamic imports so esbuild can include built-in widgets
+// without initializing the MCP and FTP servers during app startup.
 //
 // Everything else is upstream's behaviour: user widgets under
 // <data dir>/widgets/<id>/ are still discovered at runtime, `builtin`/`state`
@@ -33,12 +30,6 @@
 import { EventEmitter } from 'events'
 import fs from 'fs'
 import path from 'path'
-// Static imports so bundlers can include all widget modules in a single output file
-import * as widgetBatchOp from './widget-batch-op.js'
-import * as widgetLocalFileServer from './widget-local-file-server.js'
-import * as widgetLocalFtpServer from './widget-local-ftp-server.js'
-import * as widgetRename from './widget-rename.js'
-import * as widgetMcpServer from './widget-mcp-server.js'
 import * as widgetLog from './instance-log.js'
 import {
   listUserWidgets,
@@ -47,6 +38,7 @@ import {
   importWidget as importUserWidget,
   importWidgetFromSource as importUserWidgetFromSource,
   removeUserWidget,
+  widgetColor,
   importUserWidgetModule,
   getUserWidgetDir
 } from './user-widget.js'
@@ -64,13 +56,12 @@ import { createProxyAgent } from '../lib/proxy-agent.js'
 // dependencies, node built-ins and '@electerm/widget-api' (see the module).
 requireGuard.install()
 
-// Registry maps widget ID → module. Add new widgets here.
-const widgetRegistry = {
-  'batch-op': widgetBatchOp,
-  'local-file-server': widgetLocalFileServer,
-  'local-ftp-server': widgetLocalFtpServer,
-  'mcp-server': widgetMcpServer,
-  rename: widgetRename
+const widgetLoaders = {
+  'batch-op': () => import('./widget-batch-op.js'),
+  'local-file-server': () => import('./widget-local-file-server.js'),
+  'local-ftp-server': () => import('./widget-local-ftp-server.js'),
+  'mcp-server': () => import('./widget-mcp-server.js'),
+  rename: () => import('./widget-rename.js')
 }
 
 // Store running widget instances
@@ -83,27 +74,34 @@ function widgetAssetInstances () {
   }))
 }
 
-// Entries in the shape the widget panel reads: `builtin` so it is not offered a
-// delete action, `state` because a list mixing built-ins and user widgets is
-// keyed on it.
-function listBuiltinWidgets () {
-  const res = []
-  for (const [id, mod] of Object.entries(widgetRegistry)) {
-    if (!mod.widgetInfo) {
-      console.error(`Skipping widget-${id}.js: no widgetInfo export`)
-      continue
-    }
-    res.push({
-      id,
-      builtin: true,
-      state: 'ok',
-      info: {
-        ...mod.widgetInfo,
-        builtin: true
+// One entry per built-in, in the shape the widget panel reads: `builtin` so it
+// is not offered a delete action, `state` because a list mixing built-ins and
+// user widgets is keyed on it.
+async function listBuiltinWidgets () {
+  const entries = await Promise.all(
+    Object.entries(widgetLoaders).map(async ([id, load]) => {
+      try {
+        const mod = await load()
+        if (!mod.widgetInfo) {
+          console.error(`Skipping widget-${id}.js: no widgetInfo export`)
+          return null
+        }
+        return {
+          id,
+          builtin: true,
+          state: 'ok',
+          info: {
+            ...mod.widgetInfo,
+            builtin: true
+          }
+        }
+      } catch (error) {
+        console.error(`Error loading widget ${id}:`, error)
+        return null
       }
     })
-  }
-  return res
+  )
+  return entries.filter(Boolean)
 }
 
 /**
@@ -115,7 +113,7 @@ function listBuiltinWidgets () {
  * that have nothing to do with the widget panel.
  */
 async function listWidgets () {
-  const widgets = listBuiltinWidgets()
+  const widgets = await listBuiltinWidgets()
   const builtinIds = new Set(widgets.map(w => w.id))
   const userWidgets = listUserWidgets()
   for (const widget of userWidgets) {
@@ -138,7 +136,7 @@ function resolveWidgetModule (widgetId) {
   if (!isValidWidgetId(widgetId)) {
     throw new Error(`Invalid widget ID: ${widgetId}`)
   }
-  if (widgetRegistry[widgetId]) {
+  if (widgetLoaders[widgetId]) {
     return { entry: null, builtin: true }
   }
   if (isUserWidget(widgetId)) {
@@ -153,7 +151,7 @@ function resolveWidgetModule (widgetId) {
 function loadWidgetModule (widgetId) {
   const { entry, builtin } = resolveWidgetModule(widgetId)
   return builtin
-    ? widgetRegistry[widgetId]
+    ? widgetLoaders[widgetId]()
     : importUserWidgetModule(entry)
 }
 
@@ -379,18 +377,26 @@ async function runWidget (widgetId, config) {
           instance.hasClientAssets = true
           const tokens = []
           const numbers = {}
+          const settings = {}
           for (const name of info.assetSettings) {
             const field = info.configs.find(field => field.name === name)
             const value = instance.config[name] ?? field.default
-            if (field.type === 'boolean' && value === true) {
-              tokens.push(name)
-            } else if (field.type === 'select' && field.choices?.some(c => c.value === value) && /^[\w-]+$/.test(value)) {
-              tokens.push(name + '-' + value)
+            if (field.type === 'boolean' && typeof value === 'boolean') {
+              settings[name] = value
+              if (value) tokens.push(name)
+            } else if (field.type === 'select' && field.choices?.some(c => c.value === value)) {
+              settings[name] = value
+              if (/^[\w-]+$/.test(value)) tokens.push(name + '-' + value)
             } else if (field.type === 'number' && Number.isFinite(Number(value))) {
               numbers[name] = Number(value)
+              settings[name] = numbers[name]
+            } else if (field.type === 'color') {
+              // Auto-run may restore a value saved before this was a color field.
+              settings[name] = widgetColor(value, field.default)
+              instance.config[name] = settings[name]
             }
           }
-          instance.clientAssets = { css: info.assetCss, scripts: info.assetScripts, tokens, numbers }
+          instance.clientAssets = { css: info.assetCss, scripts: info.assetScripts, tokens, numbers, settings }
           clientAssetEvents.emit('change', widgetAssetInstances())
         }
         return {
