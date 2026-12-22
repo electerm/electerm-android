@@ -15,7 +15,6 @@
  */
 import { packInfo as packInfoEnv, extIconPath } from '../common/runtime-constants.js'
 import fsFunctions from '../common/fs-functions.js'
-import copy from 'json-deep-copy'
 
 const defaultAIPreset = {
   baseURLAI: 'https://ai.electerm.org/api/ai',
@@ -92,6 +91,6 @@ export function buildViewData (opts = {}) {
       data[key] = opts[key]
     }
   }
-  data._global = copy(data)
-  return data
+  // The mobile build merges the entry styles into one versioned file.
+  return { ...data, _global: data, styles: [`css/style-${data.version}.css`] }
 }

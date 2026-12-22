@@ -1,5 +1,4 @@
 import * as path from './path.js'
-import message from '../electerm-react/components/common/message'
 import { installDownloadFromBrowserHook } from './native-file-save.js'
 import { installWindowChromeSync } from './window-chrome.js'
 
@@ -130,7 +129,7 @@ window.pre = {
       // navigator.clipboard not available — use execCommand fallback
       // (works in Android WebView via the system ClipboardManager)
       if (!execCommandCopy(str)) {
-        message.error('Clipboard API not available')
+        window.et.showErrorMessage('Clipboard API not available')
       }
       return
     }
@@ -150,7 +149,7 @@ window.pre = {
     } catch (err) {
       // Synchronous error — try execCommand fallback
       if (!execCommandCopy(str)) {
-        message.error('Failed to copy text: ' + err)
+        window.et.showErrorMessage('Failed to copy text: ' + err)
       }
     }
   },
@@ -169,24 +168,15 @@ window.pre = {
     }
   },
 
-  // writeClipboard: function writeClipboard (str) {
-  //   if (!navigator.clipboard) {
-  //     message.error('Clipboard API not available')
-  //     return
-  //   }
-  //   try {
-  //     return navigator.clipboard.writeText(str)
-  //   } catch (err) {
-  //     message.error('Failed to copy text: ' + err)
-  //   }
-  // },
   showItemInFolder: (href) => runSync('showItemInFolder', href),
   ipcOnEvent,
   ipcOffEvent,
   getZoomFactor,
   setZoomFactor,
   openExternal: (url) => {
-    window.open(url, '_blank')
+    if (typeof url === 'string' && /^(https?|mailto):/i.test(url)) {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
   },
   runSync,
   runGlobalAsync,

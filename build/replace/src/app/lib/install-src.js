@@ -44,4 +44,5 @@ const archMap = {
 const arch = os.arch()
 const installSrc = 'electerm-android-' + (archMap[arch] || 'arm64-v8a')
 
+export const isMobileApp = true
 export default installSrc
