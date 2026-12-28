@@ -98,6 +98,7 @@ function execCommandCopy (str) {
   return ok
 }
 
+let clipboardRevision = 0
 window.pre = {
   resolve: (...args) => {
     return path.resolve(...args.map(d => d || ''))
@@ -123,7 +124,9 @@ window.pre = {
     return window.et.clipboard || ''
   },
 
+  getClipboardRevision: () => clipboardRevision,
   writeClipboard: str => {
+    clipboardRevision++
     window.et.clipboard = str
     if (!navigator.clipboard) {
       // navigator.clipboard not available — use execCommand fallback
@@ -153,18 +156,14 @@ window.pre = {
       }
     }
   },
-  readClipboardSync: function readClipboard () {
-    if (!navigator.clipboard) {
-      // Fallback: return in-memory clipboard value (may be stale if the
-      // user copied via the WebView's native text selection, but there
-      // is no synchronous clipboard read API available in this case).
-      return window.et.clipboard || ''
-    }
+  readClipboardSync: async function readClipboard () {
     try {
-      return navigator.clipboard.readText()
+      if (!navigator.clipboard?.readText) throw new Error('Clipboard API not available')
+      return await navigator.clipboard.readText()
     } catch (err) {
-      // Fallback: return in-memory clipboard value
-      return window.et.clipboard || ''
+      window.et.showErrorMessage('Failed to read clipboard: ' + err.message)
+      // A failed read must abort commands that interpolate {{clipboard}}.
+      throw err
     }
   },
 
