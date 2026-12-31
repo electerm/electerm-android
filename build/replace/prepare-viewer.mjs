@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 // The source installer also runs standalone and rebuilds the renderer
 // from the installed npm copy. Keep both copies in sync, including when
@@ -27,12 +28,24 @@ const changes = [
   ['vnc/vnc-session.jsx', ["from './clipboard-sync.js'", "from '../../../web-components/vnc-clipboard.js'"]]
 ]
 
-for (const [file, [anchor, replacement]] of changes) {
-  const installed = `node_modules/@electerm/electerm-react/client/components/${file}`
-  const source = readFileSync(installed, 'utf8')
-  const patched = source.includes(replacement)
-  if (!patched && source.split(anchor).length !== 2) throw new Error(`Electerm Web hook did not match ${file}`)
-  const result = patched ? source : source.replace(anchor, replacement)
-  if (!patched) writeFileSync(installed, result)
-  writeFileSync(`src/client/electerm-react/components/${file}`, result)
+function applyViewerHooks (sourceDir, target, patchInstalled = false) {
+  for (const [file, [anchor, replacement]] of changes) {
+    const installed = `${sourceDir}/components/${file}`
+    const source = readFileSync(installed, 'utf8')
+    const patched = source.includes(replacement)
+    if (!patched && source.split(anchor).length !== 2) throw new Error(`Electerm Web hook did not match ${file}`)
+    const result = patched ? source : source.replace(anchor, replacement)
+    if (patchInstalled && !patched) writeFileSync(installed, result)
+    writeFileSync(`${target}/components/${file}`, result)
+  }
+}
+
+export function prepareLocalClient (sourceDir, target) {
+  cpSync(sourceDir, target, { recursive: true })
+  cpSync('build/replace/src/client/electerm-react', target, { recursive: true })
+  applyViewerHooks(sourceDir, target)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  applyViewerHooks('node_modules/@electerm/electerm-react/client', 'src/client/electerm-react', true)
 }

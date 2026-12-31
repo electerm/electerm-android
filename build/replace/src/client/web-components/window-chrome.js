@@ -216,15 +216,25 @@ function installObservers (styleElement) {
     characterData: true,
     subtree: true
   })
-  try {
-    const rootObserver = new MutationObserver(scheduleApply)
-    rootObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style', 'class']
-    })
-  } catch (e) {
-    // documentElement not available yet — the #theme-css observer still works
-  }
+  // The shortcut bar updates a keyboard offset on :root every frame.
+  // Reading inline declarations here avoids flushing computed styles.
+  const root = document.documentElement
+  const inlineColors = () => [
+    root.style.getPropertyValue(TOP_VAR),
+    root.style.getPropertyValue(BOTTOM_VAR)
+  ].join('|')
+  let previous = inlineColors()
+  const rootObserver = new MutationObserver(records => {
+    const next = inlineColors()
+    if (next !== previous || records.some(record => record.attributeName === 'class')) {
+      previous = next
+      scheduleApply()
+    }
+  })
+  rootObserver.observe(root, {
+    attributes: true,
+    attributeFilter: ['style', 'class']
+  })
 }
 
 /**
@@ -244,7 +254,7 @@ export function installWindowChromeSync () {
     const styleElement = document.getElementById(THEME_STYLE_ID)
     if (styleElement) {
       installObservers(styleElement)
-      apply()
+      if (waited) apply()
       return
     }
     waited += STYLE_WAIT_INTERVAL
