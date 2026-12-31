@@ -65,6 +65,7 @@ export function buildViewData (opts = {}) {
     siteName: opts.siteName || packInfo.name,
     defaultAIPreset,
     fsFunctions,
+    // The same build can run with a mouse or touch. Let the renderer detect input.
     isWebApp: true,
     disableUpgradeCheck: false,
     versionFile: 'version-android.html',
@@ -92,6 +93,12 @@ export function buildViewData (opts = {}) {
       data[key] = opts[key]
     }
   }
-  // The mobile build merges the entry styles into one versioned file.
-  return { ...data, _global: data, styles: [`css/style-${data.version}.css`] }
+  // Fetch the renderer during worker initialization. basic.js still
+  // evaluates it only after the worker and native bridge are ready.
+  return {
+    ...data,
+    _global: data,
+    preloadChunks: [`js/electerm-${data.version}.js`],
+    styles: [`css/style-${data.version}.css`]
+  }
 }

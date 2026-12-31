@@ -404,9 +404,4 @@ export function installDownloadFromBrowserHook () {
   window.et.saveTextNative = saveTextNative
   window.et.downloadDiag = downloadDiag
   window.et.canSaveNative = canSaveNative
-  // Log the download chain state once at startup so `adb logcat` /
-  // remote-inspector captures it without manual repro steps.
-  try {
-    downloadDiag()
-  } catch (e) {}
 }

@@ -20,6 +20,7 @@
  *      shim (the on-device runtime is Node 18, which has no built-in `node:sqlite`).
  */
 import { build as viteBuild } from 'vite'
+import { prepareLocalClient } from '../replace/prepare-viewer.mjs'
 import { createConfig, entryNames } from './vite.android.mjs'
 import * as esbuild from 'esbuild'
 import fs from 'node:fs'
@@ -69,10 +70,8 @@ const NODE_PKG = {
 // --------------------------------------------------------------------------
 // 1. Frontend
 // --------------------------------------------------------------------------
-// The frontend is built once per entry with every dynamic import inlined
-// (see vite.android.mjs): on the device each asset is an HTTP round trip
-// through the single-threaded node server, so ~250 chunks with 138 of them on
-// the first screen cost ~2 s of launch time. 3 files cost ~0.
+// Three startup scripts keep loopback requests low. The bootstrap also
+// emits an on-demand chunk for Electerm Remote.
 const VITE_TMP = path.resolve(__dirname, '.gen', 'vite')
 
 function rmrfMaybe (dir) {
@@ -82,12 +81,21 @@ function rmrfMaybe (dir) {
 async function runVite () {
   console.log('[android] building frontend (vite)…')
   rmrfMaybe(VITE_TMP)
-  for (const name of entryNames) {
-    const outDir = path.resolve(VITE_TMP, name, 'assets')
-    await viteBuild({
-      ...createConfig(name, outDir),
-      logLevel: 'warn'
-    })
+  // Keep the npm renderer intact for the next release build. The viewer
+  // hooks use relative paths to web-components, so stage beside it.
+  const local = process.env.ELECTERM_CLIENT_DIR
+  const clientDir = local && fs.mkdtempSync(path.resolve(ROOT, 'src/client/electerm-react-local-'))
+  try {
+    if (local) prepareLocalClient(path.resolve(local), clientDir)
+    for (const name of entryNames) {
+      const outDir = path.resolve(VITE_TMP, name, 'assets')
+      await viteBuild({
+        ...createConfig(name, outDir, clientDir),
+        logLevel: 'warn'
+      })
+    }
+  } finally {
+    if (clientDir) rmrfMaybe(clientDir)
   }
 
   // Assemble dist/assets from the per-entry outputs.
