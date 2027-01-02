@@ -1,6 +1,6 @@
 {
   "name": "electerm-android",
-  "version": "7.0.6",
+  "version": "8.0.6",
   "description": "electerm for Android — a free and open-source ssh/sftp/telnet/RDP/VNC/Spice/ftp client, built on the electerm-web codebase with Capacitor.",
   "main": "src/app/app.js",
   "type": "module",
@@ -14,7 +14,7 @@
     "build:android": "npm run install && node build/android/build.mjs",
     "logo": "python3 build/bin/gen-logo.py",
     "vite-build": "cross-env NODE_ENV=production vite build --config ./build/vite/conf.js",
-    "install": "node build/bin/install.js && node build/replace/prepare-viewer.mjs",
+    "install": "node build/bin/install.js",
     "lint": "./node_modules/.bin/standard --verbose",
     "fix": "./node_modules/.bin/standard --fix",
     "lock": "npm i --package-lock-only",
@@ -24,7 +24,8 @@
     "test:integration": "node --test test/integration/mcp.spec.js",
     "test:mirror": "node --test test/download-mirror.spec.js",
     "test:src": "node --test test/src.spec.js",
-    "gen:index": "node build/bin/gen-index-html.js"
+    "gen:index": "node build/bin/gen-index-html.js",
+    "typecheck": "tsc -p src/tsconfig.client.json"
   },
   "license": "MIT",
   "languageRepo": "https://github.com/electerm/electerm-locales",
@@ -51,11 +52,16 @@
   "preferGlobal": true,
   "devDependencies": {
     "@ant-design/icons": "^6.2.5",
-    "@electerm/electerm-react": "8.0.0",
+    "@electerm/electerm-react": "8.0.6",
     "@electerm/electerm-resource": "2.2.1",
+    "@electerm/manate": "3.0.0",
     "@fontsource/maple-mono": "^5.2.6",
     "@novnc/novnc": "^1.7.0",
+    "@types/culori": "^4.0.1",
     "@types/node": "24.19.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "^0.186.0",
     "@vitejs/plugin-react": "5.2.0",
     "@xterm/addon-attach": "0.13.0-beta.292",
     "@xterm/addon-fit": "0.12.0-beta.292",
@@ -78,7 +84,6 @@
     "filesize-parser": "1.5.1",
     "ironrdp-wasm": "^1.3.0",
     "lodash-es": "^4.18.1",
-    "manate": "^2.0.3",
     "react": "^19.2.6",
     "react-diff-viewer-continued": "^4.4.0",
     "react-dom": "^19.2.6",
@@ -90,15 +95,16 @@
     "standard": "^17.1.2",
     "stylus": "^0.64.0",
     "three": "^0.186.1",
+    "typescript": "6.0.3",
     "vite": "^8.3.8"
   },
   "dependencies": {
     "@capacitor/core": "^8.5.2",
     "@capgo/capacitor-file-sharer": "^8.1.9",
-    "@electerm/electerm-locales": "2.6.0",
+    "@electerm/electerm-locales": "2.6.2",
     "@electerm/electerm-themes": "2.0.0",
     "@electerm/ftp-srv": "^1.1.0",
-    "@electerm/ssh2": "1.26.1",
+    "@electerm/ssh2": "1.27.0",
     "@serenity-kit/opaque": "1.1.0",
     "@xterm/headless": "6.1.0-beta.292",
     "axios": "1.23.0",
@@ -131,11 +137,13 @@
     "socks-proxy-agent": "8.0.1",
     "socksv5-server": "^1.0.2",
     "sql.js": "^1.12.0",
-    "ssh-config-loader": "1.1.2",
+    "ssh-config-loader": "2.1.0",
     "ssh2-scp": "3.3.3",
     "tar": "8.1.9",
     "tinyglobby": "0.2.17",
     "trzsz2": "2.0.1",
+    "ws": "7.5.16",
+    "xmodem2": "0.1.1",
     "zmodem2": "2.1.0"
   },
   "files": [
@@ -158,9 +166,10 @@
     ],
     "ignore": [
       "build/android/www",
+      "build/android/android/app/build",
+      "build/android/android/app/src/main/assets/public",
       "/public/",
-      "/src",
-      "src/client/entry-web/rle.js"
+      "/src"
     ],
     "sourceType": "module"
   },

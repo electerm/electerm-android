@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { mobileRenderer } from '../../src/mobile/renderer.js'
 import react from '@vitejs/plugin-react'
 import { cwd, version } from './common.js'
 import { resolve } from 'path'
@@ -6,16 +7,16 @@ import def from './def.js'
 
 function buildInput () {
   return {
-    electerm: resolve(cwd, 'src/client/entry-web/electerm.jsx'),
-    basic: resolve(cwd, 'src/client/entry-web/basic.js'),
-    worker: resolve(cwd, 'src/client/entry-web/worker.js')
+    electerm: resolve(cwd, 'src/client/entry-web/electerm.tsx'),
+    basic: resolve(cwd, 'src/client/entry-web/basic.ts'),
+    worker: resolve(cwd, 'src/client/entry-web/worker.ts')
   }
 }
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
-    // commonjs(),
+    ...mobileRenderer(),
     react({ include: /\.(mdx|js|jsx|ts|tsx|mjs)$/ })
   ],
   define: def,

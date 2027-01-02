@@ -2,10 +2,12 @@ import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { isMobileClient } from '@electerm/electerm-react/client/common/mobile-client.js'
-import { installWindowChromeSync } from '../build/replace/src/client/web-components/window-chrome.js'
+import { installWindowChromeSync } from '../src/client/web-components/window-chrome.ts'
 
 const calls = []
 const bridge = {
+  setTimeout,
+  clearTimeout,
   et: {},
   api: { runGlobalAsync: async (...args) => calls.push(args) },
   screen: { width: 393, height: 852 },
@@ -15,23 +17,23 @@ const bridge = {
 let installDownloads
 before(async () => {
   globalThis.window = bridge
-  // Use the tracked overlays without the generated web tree or a JSX loader.
+  // Use the staged web and native modules, stubbing renderer-only imports.
   const hook = registerHooks({
     resolve (id, context, next) {
       if (id === '../common/runtime-constants.js') return next('data:text/javascript,export const packInfo = {}, extIconPath = ""', context)
       if (id === '../common/fs-functions.js') return next('data:text/javascript,export default []', context)
-      if (id === './path.js') return next('node:path', context)
-      if (id === '../electerm-react/components/common/message') {
+      if (id === './path.ts') return next('node:path', context)
+      if (id === '../electerm-react/components/common/message.jsx') {
         return next('data:text/javascript,export default { success(text) { window.toast = text } }', context)
       }
       return next(id, context)
     }
   })
   try {
-    const { buildViewData } = await import('../build/replace/src/app/lib/view-data.js')
+    const { buildViewData } = await import('../src/app/lib/view-data.js')
     bridge.et = buildViewData()._global
-    await import('../build/replace/src/client/web-components/web-pre.js')
-    const saver = await import('../build/replace/src/client/web-components/native-file-save.js')
+    await import('../src/client/web-components/web-pre.ts')
+    const saver = await import('../src/client/web-components/native-file-save.ts')
     installDownloads = saver.installDownloadFromBrowserHook
   } finally {
     hook.deregister()

@@ -125,8 +125,8 @@ function redirect (req, res) {
     name
   } = req.params
   const mapper = {
-    electerm: '/src/client/entry-web/electerm.jsx',
-    worker: '/src/client/entry-web/worker.js'
+    electerm: '/src/client/entry-web/electerm.tsx',
+    worker: '/src/client/entry-web/worker.ts'
   }
   res.redirect(mapper[name])
 }
