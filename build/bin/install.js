@@ -375,6 +375,8 @@ async function main () {
     if (!fs.existsSync(upstreamSrc)) {
       fail(`upstream tarball has no src/ at ${upstreamSrc}`)
     }
+    // Apply the shared mobile sources before the Android replacements.
+    fs.cpSync(path.join(upstreamSrc, 'mobile/overrides'), upstreamSrc, { recursive: true })
     // overlay + delete list operate on the whole extracted tree, but only src/
     // is consumed; keeping the root means repo-relative paths line up exactly.
     applyOverlay(root, CLIENT_REL)
@@ -382,7 +384,7 @@ async function main () {
     // src/ is replaced wholesale, minus the generated client, which is written
     // separately below.
     syncInto(upstreamSrc, SRC_DIR, ['client/electerm-react'])
-    echo(`src/ = ${REPO}@${BRANCH} + build/replace + build/delete-list.js`)
+    echo(`src/ = ${REPO}@${BRANCH} + mobile/overrides + build/replace + build/delete-list.js`)
   } finally {
     try {
       fs.rmSync(scratch, { recursive: true, force: true })

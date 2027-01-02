@@ -20,7 +20,7 @@
  *      shim (the on-device runtime is Node 18, which has no built-in `node:sqlite`).
  */
 import { build as viteBuild } from 'vite'
-import { prepareLocalClient } from '../replace/prepare-viewer.mjs'
+import { withLocalClient } from '../../src/mobile/renderer.js'
 import { createConfig, entryNames } from './vite.android.mjs'
 import * as esbuild from 'esbuild'
 import fs from 'node:fs'
@@ -81,12 +81,8 @@ function rmrfMaybe (dir) {
 async function runVite () {
   console.log('[android] building frontend (vite)…')
   rmrfMaybe(VITE_TMP)
-  // Keep the npm renderer intact for the next release build. The viewer
-  // hooks use relative paths to web-components, so stage beside it.
-  const local = process.env.ELECTERM_CLIENT_DIR
-  const clientDir = local && fs.mkdtempSync(path.resolve(ROOT, 'src/client/electerm-react-local-'))
-  try {
-    if (local) prepareLocalClient(path.resolve(local), clientDir)
+
+  await withLocalClient('build/replace/src/client/electerm-react', async clientDir => {
     for (const name of entryNames) {
       const outDir = path.resolve(VITE_TMP, name, 'assets')
       await viteBuild({
@@ -94,9 +90,7 @@ async function runVite () {
         logLevel: 'warn'
       })
     }
-  } finally {
-    if (clientDir) rmrfMaybe(clientDir)
-  }
+  })
 
   // Assemble dist/assets from the per-entry outputs.
   const assets = path.resolve(NODEJS_DIR, 'dist', 'assets')
@@ -421,6 +415,8 @@ async function bundleBackend (shimPath) {
     // esbuild never tries to resolve them; the guarded `import()` calls in the
     // source fall back gracefully at runtime (see DISABLE_LOCAL_TERMINAL).
     external: [
+      // Only the WebView loads the OPAQUE WASM in embedded builds.
+      '@serenity-kit/opaque',
       'node-pty',
       'serialport',
       'node-bash',
